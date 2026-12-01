@@ -61,6 +61,9 @@ gulp.task( 'clean', function () {
 		console.log( 'Deleting output directory: ' + outDir + ' and tmp' );
 		return del( [ outDir, 'tmp' ] );
 	}
+	// tmp/ is always build scratch. The copy task trusts what it finds there, so a
+	// tmp/ left by an interrupted build must go whatever the output directory.
+	return del( [ 'tmp' ] );
 } );
 
 gulp.task( 'version', [ 'clean' ], function () {
@@ -232,9 +235,15 @@ gulp.task( 'copy', [ 'version', 'verifyCss', 'minifyJs' ], function () {
 	}
 
 	var phpFilter = filter( [ '**/*.php' ], { restore: true } );
-	
+
 	// Copy the remaining files and replace certain strings in PHP
 	return gulp.src( config.copy.src, { base: '.' } )
+	// In release mode the files the earlier tasks wrote to tmp/ (compiled and minified
+	// CSS, the versioned plugin file) are authoritative. A working-tree copy of them can
+	// be stale output from an earlier dev build, so it is never copied over them.
+	.pipe( gulpif( args.target === 'build:release', filter( function ( file ) {
+		return file.isDirectory() || ! fs.existsSync( path.join( 'tmp', file.relative ) );
+	} ) ) )
 	.pipe( phpFilter )
 	.pipe( replace( "'siteorigin-installer-text-domain'", "'" + config.slug + "'" ) )
 	.pipe( replace( '{NEXT_VERSION}', version || 'dev' ) )
