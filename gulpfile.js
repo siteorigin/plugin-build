@@ -61,6 +61,9 @@ gulp.task( 'clean', function () {
 		console.log( 'Deleting output directory: ' + outDir + ' and tmp' );
 		return del( [ outDir, 'tmp' ] );
 	}
+	// tmp/ is always build scratch. The copy task trusts what it finds there, so a
+	// tmp/ left by an interrupted build must go whatever the output directory.
+	return del( [ 'tmp' ] );
 } );
 
 gulp.task( 'version', [ 'clean' ], function () {
